@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: yocto_files.ts version 2.1.16087 (build 76087) $
+ *  $Id:yocto_files.ts version 2.1.16635 (build 76635) $
  *
  *  Implements the high-level API for FileRecord functions
  *
@@ -262,6 +262,17 @@ export declare class YFiles extends YFunction {
      *         YFileRecord objects returned by get_list().
      */
     get_content_crc(content: Uint8Array): Promise<number>;
+    /**
+     * Returns true if the path given as argument meets the requirements
+     * for use on a Yoctopuce device. This method checks for the
+     * maximum file name length, total path length and forbidden
+     * characters.
+     *
+     * @param path : a string representing a path
+     *
+     * @return a boolean
+     */
+    isValidPath(path: string): Promise<boolean>;
     /**
      * Continues the enumeration of filesystems started using yFirstFiles().
      * Caution: You can't make any assumption about the returned filesystems order.

@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: yocto_micropython.ts version 2.1.16087 (build 76087) $
+ *  $Id:yocto_micropython.ts version 2.1.16635 (build 76635) $
  *
  *  Implements the high-level API for MicroPython functions
  *
@@ -50,6 +50,7 @@ export declare class YMicroPython extends YFunction {
     _heapFrag: number;
     _xheapUsage: number;
     _stackUsage: number;
+    _vmState: YMicroPython.VMSTATE;
     _currentScript: string;
     _startupScript: string;
     _startupDelay: number;
@@ -66,6 +67,14 @@ export declare class YMicroPython extends YFunction {
     readonly HEAPFRAG_INVALID: number;
     readonly XHEAPUSAGE_INVALID: number;
     readonly STACKUSAGE_INVALID: number;
+    readonly VMSTATE_UNAVAILABLE: YMicroPython.VMSTATE;
+    readonly VMSTATE_RESET: YMicroPython.VMSTATE;
+    readonly VMSTATE_PENDING: YMicroPython.VMSTATE;
+    readonly VMSTATE_RUNNING: YMicroPython.VMSTATE;
+    readonly VMSTATE_PAUSED: YMicroPython.VMSTATE;
+    readonly VMSTATE_IDLE: YMicroPython.VMSTATE;
+    readonly VMSTATE_ERROR: YMicroPython.VMSTATE;
+    readonly VMSTATE_INVALID: YMicroPython.VMSTATE;
     readonly CURRENTSCRIPT_INVALID: string;
     readonly STARTUPSCRIPT_INVALID: string;
     readonly STARTUPDELAY_INVALID: number;
@@ -78,6 +87,14 @@ export declare class YMicroPython extends YFunction {
     static readonly HEAPFRAG_INVALID: number;
     static readonly XHEAPUSAGE_INVALID: number;
     static readonly STACKUSAGE_INVALID: number;
+    static readonly VMSTATE_UNAVAILABLE: YMicroPython.VMSTATE;
+    static readonly VMSTATE_RESET: YMicroPython.VMSTATE;
+    static readonly VMSTATE_PENDING: YMicroPython.VMSTATE;
+    static readonly VMSTATE_RUNNING: YMicroPython.VMSTATE;
+    static readonly VMSTATE_PAUSED: YMicroPython.VMSTATE;
+    static readonly VMSTATE_IDLE: YMicroPython.VMSTATE;
+    static readonly VMSTATE_ERROR: YMicroPython.VMSTATE;
+    static readonly VMSTATE_INVALID: YMicroPython.VMSTATE;
     static readonly CURRENTSCRIPT_INVALID: string;
     static readonly STARTUPSCRIPT_INVALID: string;
     static readonly STARTUPDELAY_INVALID: number;
@@ -136,6 +153,17 @@ export declare class YMicroPython extends YFunction {
      * On failure, throws an exception or returns YMicroPython.STACKUSAGE_INVALID.
      */
     get_stackUsage(): Promise<number>;
+    /**
+     * Returns the current state of the virtual machine.
+     *
+     * @return a value among YMicroPython.VMSTATE_UNAVAILABLE, YMicroPython.VMSTATE_RESET,
+     * YMicroPython.VMSTATE_PENDING, YMicroPython.VMSTATE_RUNNING, YMicroPython.VMSTATE_PAUSED,
+     * YMicroPython.VMSTATE_IDLE and YMicroPython.VMSTATE_ERROR corresponding to the current state of the
+     * virtual machine
+     *
+     * On failure, throws an exception or returns YMicroPython.VMSTATE_INVALID.
+     */
+    get_vmState(): Promise<YMicroPython.VMSTATE>;
     /**
      * Returns the name of currently active script, if any.
      *
@@ -294,10 +322,39 @@ export declare class YMicroPython extends YFunction {
     registerValueCallback(callback: YMicroPython.ValueCallback | null): Promise<number>;
     _invokeValueCallback(value: string): Promise<number>;
     /**
-     * Submit MicroPython code for execution in the interpreter.
+     * Submit a short expression to MicroPython interpreter, and return
+     * the output produced by its evaluation.
+     *
+     * There is no implicit reset of the MicroPython virtual machine
+     * with this function: all global symbols defined by code that
+     * has run since last reset can be accessed freely. But if the
+     * interpreter is not at rest when the function is invoked, the
+     * call will fail.
+     *
+     * Use method reset() if you need to start
+     * from a fresh environment before starting the evaluation.
+     *
+     * The expression is limited to about 120 ASCII characters.
+     * If you need to evaluate more complex code, use the exec()
+     * method to define it as a function, check for exec completion
+     * using get_vmState() and then use eval()
+     * actually run that function and capture its output.
+     *
+     * @param pythonExpr : Short Python expression to be evaluated
+     *
+     * @return YAPI.SUCCESS if the call succeeds.
+     *
+     * On failure, throws an exception or returns a negative error code.
+     */
+    eval(pythonExpr: string): Promise<string>;
+    /**
+     * Submit Python code for execution in the MicroPython interpreter.
      * If the MicroPython interpreter is busy, this function will
      * block until it becomes available. The code is then uploaded,
-     * compiled and executed on the fly, without beeing stored on the device filesystem.
+     * compiled unless it is already a MicroPython precompiled file,
+     * and executed on the fly, without beeing stored on the device
+     * filesystem. This method does not wait for the completion
+     * if the code execution.
      *
      * There is no implicit reset of the MicroPython interpreter with
      * this function. Use method reset() if you need to start
@@ -308,14 +365,15 @@ export declare class YMicroPython extends YFunction {
      * in particular regarding the libraries that can be used. Please refer to
      * the documentation for more details.
      *
-     * @param codeName : name of the code file (used for error reporting only)
-     * @param mpyCode : MicroPython code to compile and execute
+     * @param codeName : name of the code buffer, with a .py extension
+     *         for source code and a .mpy extension for a precompiled file.
+     * @param mpyCode : binary buffer containing MicroPython code to execute
      *
      * @return YAPI.SUCCESS if the call succeeds.
      *
      * On failure, throws an exception or returns a negative error code.
      */
-    eval(codeName: string, mpyCode: string): Promise<number>;
+    exec(codeName: string, mpyCode: Uint8Array): Promise<number>;
     /**
      * Stops current execution, and reset the MicroPython interpreter to initial state.
      * All global variables are cleared, and all imports are forgotten.
@@ -325,6 +383,17 @@ export declare class YMicroPython extends YFunction {
      * On failure, throws an exception or returns a negative error code.
      */
     reset(): Promise<number>;
+    /**
+     * Reset the MicroPython interpreter to its initial state, and start the specified
+     * program, which must have been previously uploaded to the device.
+     *
+     * @param codeFileName : filename of the MicroPython code to run
+     *
+     * @return YAPI.SUCCESS if the call succeeds.
+     *
+     * On failure, throws an exception or returns a negative error code.
+     */
+    run(codeFileName: string): Promise<number>;
     /**
      * Clears MicroPython interpreter console log buffer.
      *
@@ -389,6 +458,16 @@ export declare class YMicroPython extends YFunction {
     static FirstMicroPythonInContext(yctx: YAPIContext): YMicroPython | null;
 }
 export declare namespace YMicroPython {
+    const enum VMSTATE {
+        UNAVAILABLE = 0,
+        RESET = 1,
+        PENDING = 2,
+        RUNNING = 3,
+        PAUSED = 4,
+        IDLE = 5,
+        ERROR = 6,
+        INVALID = -1
+    }
     const enum DEBUGMODE {
         OFF = 0,
         ON = 1,

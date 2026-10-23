@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id: yocto_api.ts version 2.1.16087 (build 76087) $
+ * $Id:yocto_api.ts version 2.1.16635 (build 76635) $
  *
  * High-level programming interface, common to all modules
  *
@@ -3836,9 +3836,12 @@ export declare class YAPIContext {
     /** Convert a numeric string to an float
      */
     static imm_atof(str_data: string): number;
-    /** Convert a binary object to string
+    /** Convert an iso-latin-1 encoded binary object to string
      */
     imm_bin2str(bin_data: Uint8Array): string;
+    /** Convert an utf-8 encoded binary object to string
+     */
+    imm_utf2str(bin_data: Uint8Array, int_start: number, int_len: number): string;
     /** Convert a string to binary object
      */
     imm_str2bin(str_data: string): Uint8Array;
@@ -3928,10 +3931,9 @@ export declare class YAPIContext {
      */
     GetDeviceListValidity(): Promise<number>;
     /**
-     * Returns the path to the dynamic YAPI library. This function is useful for debugging problems loading the
-     * dynamic library YAPI. This function is supported by the C#, Python and VB languages. The other
-     * libraries return an
-     * empty string.
+     * Returns the path to the dynamic YAPI library. This function is useful for debugging
+     * problems loading the dynamic library YAPI. This function is supported by the C#,
+     * Python and VB languages. The other libraries return an empty string.
      *
      * @return a string containing the path of the YAPI dynamic library.
      */

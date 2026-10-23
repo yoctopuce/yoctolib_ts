@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id: yocto_api.ts version 2.1.16087 (build 76087) $
+ * $Id:yocto_api.ts version 2.1.16635 (build 76635) $
  *
  * High-level programming interface, common to all modules
  *
@@ -5368,7 +5368,7 @@ export class YModule extends YFunction {
             sep = '';
             for (let ii_1 of filelist) {
                 name = this.imm_json_get_key(ii_1, 'name');
-                if (((name).length > 0) && !(name == 'startupConf.json')) {
+                if (((name).length > 0) && !(name == 'startupConf.json') && !(name.substr(0, 1) == '.')) {
                     if (name.substr((name).length - 1, 1) == '/') {
                         file_data = '';
                     }
@@ -8448,7 +8448,8 @@ export class YGenericHub {
                 }
                 try {
                     let data = await this._yapi.system_env.downloadfile(url, this._yapi);
-                    infoJson = JSON.parse(YAPI.imm_bin2str(data));
+                    let datastr = YAPI.imm_bin2str(data);
+                    infoJson = JSON.parse(datastr);
                     if (infoJson) {
                         infoJson.stamp = YAPI.GetTickCount();
                         if (infoJson.serialNumber) {
@@ -8615,8 +8616,14 @@ export class YGenericHub {
             return true;
         }
         // need to schedule next retry
+        let nextOpenID;
         let openIDwords = tryOpenID.split('_');
-        let nextOpenID = openIDwords[0] + '_' + (parseInt(openIDwords[1]) + 1).toString();
+        if (openIDwords.length > 1) {
+            nextOpenID = openIDwords[0] + '_' + (parseInt(openIDwords[1]) + 1).toString();
+        }
+        else {
+            nextOpenID = String.fromCharCode(Math.random() * 79 + 48, Math.random() * 79 + 48, Math.random() * 79 + 48);
+        }
         if (this.retryDelay < 5000)
             this.retryDelay *= 2;
         if (this._yapi._logLevel >= 4) {
@@ -10961,7 +10968,7 @@ export class YAPIContext {
         this._networkTimeoutMs = DEFAULT_NETWORK_TIMEOUT_MS;
         this._deviceListValidityMs = DEFAULT_DEVICE_LIST_VALIDITY_MS;
         this._crcTable = null;
-        this.defaultEncoding = 'binary'; // Default string encoding used in the library
+        this.defaultEncoding = 'iso-8859-1'; // Default string encoding used in the library
         this.exceptionsDisabled = false;
         /* make sure to add code to reset any new property in imm_ResetToDefaults() */
         //--- (generated code: YAPIContext attributes declaration)
@@ -11938,18 +11945,15 @@ export class YAPIContext {
         }
         return num;
     }
-    /** Convert a binary object to string
+    /** Convert an iso-latin-1 encoded binary object to string
      */
     imm_bin2str(bin_data) {
-        /** @type {number} **/
-        let len = bin_data.length;
-        /** @type {string} **/
-        let res = '';
-        for (let i = 0; i < len; i += 20) {
-            let subdata = bin_data.subarray(i, Math.min(i + 20, len));
-            res += String.fromCharCode.apply(null, Array.from(subdata));
-        }
-        return res;
+        return new TextDecoder(this.defaultEncoding).decode(bin_data);
+    }
+    /** Convert an utf-8 encoded binary object to string
+     */
+    imm_utf2str(bin_data, int_start, int_len) {
+        return new TextDecoder().decode(bin_data.subarray(int_start, int_start + int_len));
     }
     /** Convert a string to binary object
      */
@@ -12654,10 +12658,9 @@ export class YAPIContext {
         return await this.GetDeviceListValidity_internal();
     }
     /**
-     * Returns the path to the dynamic YAPI library. This function is useful for debugging problems loading the
-     * dynamic library YAPI. This function is supported by the C#, Python and VB languages. The other
-     * libraries return an
-     * empty string.
+     * Returns the path to the dynamic YAPI library. This function is useful for debugging
+     * problems loading the dynamic library YAPI. This function is supported by the C#,
+     * Python and VB languages. The other libraries return an empty string.
      *
      * @return a string containing the path of the YAPI dynamic library.
      */
@@ -12832,7 +12835,7 @@ export class YAPIContext {
         return this.imm_GetAPIVersion();
     }
     imm_GetAPIVersion() {
-        return /* version number patched automatically */ '2.1.16087';
+        return /* version number patched automatically */ '2.1.16635';
     }
     /**
      * Initializes the Yoctopuce programming library explicitly.
@@ -13008,6 +13011,9 @@ export class YAPIContext {
         if (this._logLevel >= 4) {
             this.imm_log('Registering hub: ' + url);
         }
+        if (!url) {
+            return this.imm_setErr(errmsg, YAPI_INVALID_ARGUMENT, 'invalid empty URL', YAPI_INVALID_ARGUMENT);
+        }
         if (url === "net") {
             if (this.system_env.hasSSDP) {
                 this._detectType |= this.DETECT_NET;
@@ -13079,6 +13085,9 @@ export class YAPIContext {
      * On failure returns a negative error code.
      */
     async PreregisterHub(url, errmsg) {
+        if (!url) {
+            return this.imm_setErr(errmsg, YAPI_INVALID_ARGUMENT, 'invalid empty URL', YAPI_INVALID_ARGUMENT);
+        }
         let urlInfo = new _YY_UrlInfo(url);
         let hub = this.imm_getHub(urlInfo);
         if (!hub) {
@@ -13270,6 +13279,9 @@ export class YAPIContext {
      * On failure returns a negative error code.
      */
     async TestHub(url, mstimeout, errmsg) {
+        if (!url) {
+            return this.imm_setErr(errmsg, YAPI_INVALID_ARGUMENT, 'invalid empty URL', YAPI_INVALID_ARGUMENT);
+        }
         if (url == "net") {
             return this.imm_setErr(errmsg, YAPI_INVALID_ARGUMENT, "Not supported", YAPI_INVALID_ARGUMENT);
         }

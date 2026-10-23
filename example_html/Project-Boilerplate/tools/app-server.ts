@@ -40,12 +40,7 @@ interface StringDict {
 
 function listener(message: http.IncomingMessage, response: http.ServerResponse)
 {
-    let srvpath :string;
-    try {
-        srvpath = new URL(message.url as string).pathname;
-    } catch (e) {
-        srvpath = '/';
-    }
+    let srvpath: string = new URL(`http://host${message.url}`).pathname;
     let relpath: string = srvpath.slice(1);
     let abspath: string = path.join(PROJECT_ROOT, relpath);
     let extension: string = path.extname(relpath);

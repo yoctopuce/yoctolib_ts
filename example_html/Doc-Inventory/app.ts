@@ -21,8 +21,11 @@ async function startDemo()
 {
     document.body.innerHTML = 'Trying to contact VirtualHub on local machine...';
     let errmsg = new YErrorMsg();
+    await YAPI.RegisterLogFunction(console.log);
+    YAPI._logLevel = 4;
     if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
         error('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+        return;
     }
     refresh();
 }

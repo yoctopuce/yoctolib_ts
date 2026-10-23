@@ -1,7 +1,7 @@
 "use strict";
 /*********************************************************************
  *
- *  $Id: yocto_quadraturedecoder.ts version 2.1.16087 (build 76087) $
+ *  $Id:yocto_quadraturedecoder.ts version 2.1.16635 (build 76635) $
  *
  *  Implements the high-level API for QuadratureDecoder functions
  *

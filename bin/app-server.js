@@ -40,13 +40,7 @@ const MimeTypes = {
     '.jpeg': 'image/jpeg'
 };
 function listener(message, response) {
-    let srvpath;
-    try {
-        srvpath = new URL(message.url).pathname;
-    }
-    catch (e) {
-        srvpath = '/';
-    }
+    let srvpath = new URL(`http://host${message.url}`).pathname;
     let relpath = srvpath.slice(1);
     let abspath = path.join(HTTP_ROOT, relpath);
     let extension = path.extname(relpath);

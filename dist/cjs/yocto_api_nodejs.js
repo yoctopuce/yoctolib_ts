@@ -1,7 +1,7 @@
 "use strict";
 /*********************************************************************
  *
- * $Id: yocto_api_nodejs.ts version 2.1.16087 (build 76087) $
+ * $Id:yocto_api_nodejs.ts version 2.1.16635 (build 76635) $
  *
  * High-level programming interface, common to all modules
  *

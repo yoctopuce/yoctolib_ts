@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: yocto_display.ts version 2.1.16087 (build 76087) $
+ *  $Id:yocto_display.ts version 2.1.16635 (build 76635) $
  *
  *  Implements the high-level API for DisplayLayer functions
  *
@@ -75,6 +75,14 @@ export class YDisplayLayer {
         this.ALIGN_CENTER_RIGHT = 13;
         this.ALIGN_BASELINE_RIGHT = 14;
         this.ALIGN_BOTTOM_RIGHT = 15;
+        this.QRMODE_UPCASE_ECCL = 0;
+        this.QRMODE_UPCASE_ECCM = 1;
+        this.QRMODE_UPCASE_ECCQ = 2;
+        this.QRMODE_UPCASE_ECCH = 3;
+        this.QRMODE_BYTES_ECCL = 4;
+        this.QRMODE_BYTES_ECCM = 5;
+        this.QRMODE_BYTES_ECCQ = 6;
+        this.QRMODE_BYTES_ECCH = 7;
         this._yapi = obj_parent._yapi;
         this._display = obj_parent;
         this._id = int_id >> 0;
@@ -450,6 +458,56 @@ export class YDisplayLayer {
         return await this._display.upload(destname, gifimage);
     }
     /**
+     * Displays a QR code at the specified position on the layer. You can choose from several
+     * QR code representation modes, depending on the desired content type (restricted alphabet
+     * vs. all characters) and the error correction level (ECC level, which can be Low, Medium,
+     * Quartile, or High). A code with a full character set and a higher error correction level is
+     * larger than a code with a limited character set and a low error correction level. You can
+     * precalculate the size of the QR code before displaying it by calling this function with
+     * a zoom factor of zero.
+     *
+     * @param x : the distance in pixels from the left edge of the layer to the left edge of the QR code
+     * @param y : the distance in pixels from the top edge of the layer to the top edge of the QR code
+     * @param mode : the QR code encoding mode, selected from the enumeration YDisplayLayer.QRMODE:
+     *         YDisplayLayer.QRMODE_BYTES_ECCH, YDisplayLayer.QRMODE_BYTES_ECCQ,
+     *         YDisplayLayer.QRMODE_BYTES_ECCM, YDisplayLayer.QRMODE_BYTES_ECCL,
+     *         YDisplayLayer.QRMODE_UPCASE_ECCH, YDisplayLayer.QRMODE_UPCASE_ECCQ,
+     *         YDisplayLayer.QRMODE_UPCASE_ECCM, YDisplayLayer.QRMODE_UPCASE_ECCL.
+     * @param zoom : the magnification factor, between 0 (not displayed) and 16
+     *         (each point of the QR code is represented by 16x16 pixels on the screen).
+     * @param text : the text to encode in the QR code
+     *
+     * @return the size of one side of the QR code in pixels if successful.
+     *
+     * On failure, throws an exception or returns a negative error code.
+     */
+    async drawQRCode(x, y, mode, zoom, text) {
+        let content;
+        let contentLen;
+        let destname;
+        let json;
+        let qrSize;
+        content = this._yapi.imm_str2bin(text);
+        contentLen = (content).length;
+        if (zoom == 0) {
+            // no need to send actual content for computing QR code size
+            content = new Uint8Array(0);
+        }
+        await this._display.flushLayers();
+        destname = 'layer' + String(Math.round(this._id)) + ':Q' + String(mode) + '*' + String(Math.round(zoom)) + ',' + String(Math.round(contentLen)) + '@' + String(Math.round(x)) + ',' + String(Math.round(y));
+        json = await this._display._uploadEx(destname, content);
+        if ((json).length == 0) {
+            this._display._throw(YAPI.IO_ERROR, 'failed to receive size');
+            return YAPI.IO_ERROR;
+        }
+        qrSize = YAPIContext.imm_atoi(this._display.imm_json_get_key(json, 'size'));
+        if (qrSize >= 999) {
+            this._display._throw(YAPI.INVALID_ARGUMENT, 'text is too large');
+            return YAPI.INVALID_ARGUMENT;
+        }
+        return qrSize;
+    }
+    /**
      * Draws a bitmap at the specified position. The bitmap is provided as a binary object,
      * where each pixel maps to a bit, from left to right and from top to bottom.
      * The most significant bit of each byte maps to the leftmost pixel, and the least
@@ -795,6 +853,14 @@ YDisplayLayer.ALIGN_TOP_RIGHT = 12;
 YDisplayLayer.ALIGN_CENTER_RIGHT = 13;
 YDisplayLayer.ALIGN_BASELINE_RIGHT = 14;
 YDisplayLayer.ALIGN_BOTTOM_RIGHT = 15;
+YDisplayLayer.QRMODE_UPCASE_ECCL = 0;
+YDisplayLayer.QRMODE_UPCASE_ECCM = 1;
+YDisplayLayer.QRMODE_UPCASE_ECCQ = 2;
+YDisplayLayer.QRMODE_UPCASE_ECCH = 3;
+YDisplayLayer.QRMODE_BYTES_ECCL = 4;
+YDisplayLayer.QRMODE_BYTES_ECCM = 5;
+YDisplayLayer.QRMODE_BYTES_ECCQ = 6;
+YDisplayLayer.QRMODE_BYTES_ECCH = 7;
 //--- (generated code: YDisplay class start)
 /**
  * YDisplay Class: display control interface, available for instance in the Yocto-Display, the
@@ -1146,6 +1212,7 @@ export class YDisplay extends YFunction {
     }
     /**
      * Changes the model of display to match the connected display panel.
+     * Value examples:  "E2_266_KS0_C1" , "E2_290_QS_0F22 , "E2_370_KS_0C1", "E2_417_KS_0D0" etc..
      * This function has no effect if the module does not support the selected
      * display panel. Remember to call the saveToFlash()
      * method of the module if the modification must be kept.
