@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id:yocto_api_nodejs.ts version 2.1.16635 (build 76635) $
+ * $Id: yocto_api_nodejs.ts version 2.1.17561 (build 77561) $
  *
  * High-level programming interface, common to all modules
  *
@@ -115,9 +115,9 @@ export class YSystemEnvNodeJs extends YSystemEnv
                 options = {
                     rejectUnauthorized: (yapi._networkSecurityOptions & YAPI_NO_TRUSTED_CA_CHECK) == 0
                 };
-                let secureContext = tls.createSecureContext();
-
                 if (yapi._trustedCertificate.length > 0) {
+                    let newVar = {'allowPartialTrustChain': true};
+                    let secureContext = tls.createSecureContext(newVar);
                     for (let i = 0; i < yapi._trustedCertificate.length; i++) {
                         secureContext.context.addCACert(yapi._trustedCertificate[i]);
                     }
@@ -158,7 +158,8 @@ export class YSystemEnvNodeJs extends YSystemEnv
                 }
             }).on('error', (e: Error): void => {
                 let ecx: YoctoError = new YoctoError('HTTP error: ' + e.message);
-                if ((e as any).code == "DEPTH_ZERO_SELF_SIGNED_CERT") {
+                let code = (e as any).code;
+                if (YAPIContext.all_X509_err.includes(code)) {
                     ecx.errorType = YAPI.SSL_UNK_CERT;
                 } else {
                     ecx.errorType = YAPI.IO_ERROR;
@@ -181,7 +182,10 @@ export class YSystemEnvNodeJs extends YSystemEnv
         return new Promise((resolve, reject): void => {
             try {
                 const req: http.ClientRequest = https.request(options, (res: http.IncomingMessage): void => {
-                    const crt: any = (res.socket as tls.TLSSocket).getPeerCertificate(true);
+                    let crt: any = (res.socket as tls.TLSSocket).getPeerCertificate(true);
+                    while(crt.issuerCertificate.subject != crt.subject) {
+                        crt = crt.issuerCertificate;
+                    }
                     let raw: string = crt.raw.toString('base64');
                     let tmp: string[] = ["-----BEGIN CERTIFICATE-----"];
                     while (raw.length > 0) {
@@ -193,7 +197,7 @@ export class YSystemEnvNodeJs extends YSystemEnv
                             raw = '';
                         }
                     }
-                    tmp.push('-----END CERTIFICATE-----');
+                    tmp.push('-----END CERTIFICATE-----\n');
                     resolve(tmp.join('\n'));
                 });
                 req.on('error', reject);
@@ -537,7 +541,8 @@ class YHttpNodeEngine extends YHttpEngine
         httpRequest.on('error', (err: Error): void => {
             //console.log("error callback");
             //console.log(err);
-            if ((err as any).code == "DEPTH_ZERO_SELF_SIGNED_CERT") {
+            let code = (err as any).code;
+            if (YAPIContext.all_X509_err.includes(code)) {
                 onError(YAPI.SSL_UNK_CERT, 'Unknown SSL certificate: ' + err.message, false);
             } else {
                 onError(YAPI.IO_ERROR, 'HTTP request failed: ' + err.message, false);

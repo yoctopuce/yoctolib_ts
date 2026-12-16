@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id:yocto_api.ts version 2.1.16635 (build 76635) $
+ * $Id: yocto_api.ts version 2.1.17561 (build 77561) $
  *
  * High-level programming interface, common to all modules
  *
@@ -8309,8 +8309,8 @@ export class YGenericHub {
             }
             // Special handling for TestHub
             if (targetConnType == 0 /* Y_YHubConnType.HUB_CONNECTED */) {
-                // This is a TestHub attachment: stay connected at least for 100ms,
-                // unless configured for more in next call to waitForConnection
+                // This is a TestHub attachment: stay connected just long enough for
+                // the caller to detect success, then trigger connection shutdown
                 this.imm_tryTestConnectFor(100);
             }
         }
@@ -8560,9 +8560,8 @@ export class YGenericHub {
             }
         }
         else {
-            // This is a TestHub connection: keep the connection up for 100ms
-            // to allow an immediate RegisterHub to piggy back on connection,
-            // then disconnect.
+            // This is a TestHub attachment: stay connected just long enough for
+            // the caller to detect success, then trigger connection shutdown
             primaryHub.keepTryingExpiration = 0;
             primaryHub.imm_tryTestConnectFor(100);
         }
@@ -9525,7 +9524,8 @@ export class YWebSocketEngine extends YHubEngine {
                 if (this._hub._yapi._logLevel >= 3) {
                     this._hub._yapi.imm_log('WebSocket error [' + tryOpenID + ']: ', evt);
                 }
-                if (evt.error.code == "DEPTH_ZERO_SELF_SIGNED_CERT") {
+                let code = evt.error.code;
+                if (YAPIContext.all_X509_err.includes(code)) {
                     // this is a fatal failure, no need to retry
                     this._hub.imm_commonDisconnect(tryOpenID, YAPI_SSL_UNK_CERT, evt.message);
                 }
@@ -11946,6 +11946,10 @@ export class YAPIContext {
         return num;
     }
     /** Convert an iso-latin-1 encoded binary object to string
+     *  WARNING: if the binary object contains unprintable iso-latin-1
+     *           characters (eg. chr(129)), they will be converted to
+     *           their utf-8 double-byte equivalent !
+     *           => not suitable for use with btoa() afterwards
      */
     imm_bin2str(bin_data) {
         return new TextDecoder(this.defaultEncoding).decode(bin_data);
@@ -12740,7 +12744,7 @@ export class YAPIContext {
      * This delay impacts only the YoctoHubs and VirtualHub
      * which are accessible through the network. By default, this delay is of 20000 milliseconds,
      * but depending on your network you may want to change this delay,
-     * gor example if your network infrastructure is based on a GSM connection.
+     * for example if your network infrastructure is based on a GSM connection.
      *
      * @param networkMsTimeout : the network connection delay in milliseconds.
      * @noreturn
@@ -12835,7 +12839,7 @@ export class YAPIContext {
         return this.imm_GetAPIVersion();
     }
     imm_GetAPIVersion() {
-        return /* version number patched automatically */ '2.1.16635';
+        return /* version number patched automatically */ '2.1.17561';
     }
     /**
      * Initializes the Yoctopuce programming library explicitly.
@@ -13306,6 +13310,9 @@ export class YAPIContext {
         let retcode = await hub.waitForConnection(mstimeout, sub_errmsg);
         if (retcode != YAPI_SUCCESS) {
             return this.imm_setErr(errmsg, retcode, sub_errmsg.msg, retcode);
+        }
+        if (!hub.imm_isPreOrRegistered()) {
+            await hub.detach(YAPI_SUCCESS, "TestHub completed");
         }
         return YAPI_SUCCESS;
     }
@@ -13836,6 +13843,36 @@ export class YAPIContext {
         this._yhub_cache[hubref] = obj;
     }
 }
+YAPIContext.all_X509_err = [
+    "UNABLE_TO_GET_ISSUER_CERT",
+    "UNABLE_TO_GET_CRL",
+    "UNABLE_TO_DECRYPT_CERT_SIGNATURE",
+    "UNABLE_TO_DECRYPT_CRL_SIGNATURE",
+    "UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY",
+    "CERT_SIGNATURE_FAILURE",
+    "CRL_SIGNATURE_FAILURE",
+    "CERT_NOT_YET_VALID",
+    "CERT_HAS_EXPIRED",
+    "CRL_NOT_YET_VALID",
+    "CRL_HAS_EXPIRED",
+    "ERROR_IN_CERT_NOT_BEFORE_FIELD",
+    "ERROR_IN_CERT_NOT_AFTER_FIELD",
+    "ERROR_IN_CRL_LAST_UPDATE_FIELD",
+    "ERROR_IN_CRL_NEXT_UPDATE_FIELD",
+    "OUT_OF_MEM",
+    "DEPTH_ZERO_SELF_SIGNED_CERT",
+    "SELF_SIGNED_CERT_IN_CHAIN",
+    "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+    "CERT_CHAIN_TOO_LONG",
+    "CERT_REVOKED",
+    "INVALID_CA",
+    "PATH_LENGTH_EXCEEDED",
+    "INVALID_PURPOSE",
+    "CERT_UNTRUSTED",
+    "CERT_REJECTED",
+    "HOSTNAME_MISMATCH"
+];
 // API symbols as static members
 YAPIContext.SUCCESS = 0;
 YAPIContext.NOT_INITIALIZED = -1;

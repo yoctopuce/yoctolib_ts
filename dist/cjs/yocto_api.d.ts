@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id:yocto_api.ts version 2.1.16635 (build 76635) $
+ * $Id: yocto_api.ts version 2.1.17561 (build 77561) $
  *
  * High-level programming interface, common to all modules
  *
@@ -3720,6 +3720,7 @@ export declare class YAPIContext {
     _crcTable: Int32Array | null;
     defaultEncoding: string;
     exceptionsDisabled: boolean;
+    static readonly all_X509_err: string[];
     readonly SUCCESS: number;
     readonly NOT_INITIALIZED: number;
     readonly INVALID_ARGUMENT: number;
@@ -3837,6 +3838,10 @@ export declare class YAPIContext {
      */
     static imm_atof(str_data: string): number;
     /** Convert an iso-latin-1 encoded binary object to string
+     *  WARNING: if the binary object contains unprintable iso-latin-1
+     *           characters (eg. chr(129)), they will be converted to
+     *           their utf-8 double-byte equivalent !
+     *           => not suitable for use with btoa() afterwards
      */
     imm_bin2str(bin_data: Uint8Array): string;
     /** Convert an utf-8 encoded binary object to string
@@ -4001,7 +4006,7 @@ export declare class YAPIContext {
      * This delay impacts only the YoctoHubs and VirtualHub
      * which are accessible through the network. By default, this delay is of 20000 milliseconds,
      * but depending on your network you may want to change this delay,
-     * gor example if your network infrastructure is based on a GSM connection.
+     * for example if your network infrastructure is based on a GSM connection.
      *
      * @param networkMsTimeout : the network connection delay in milliseconds.
      * @noreturn

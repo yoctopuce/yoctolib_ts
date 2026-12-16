@@ -1,4 +1,7 @@
-TypeScriptV2 v2.1.16635
+TypeScriptV2 v2.1.17561
 
-- Add QR code drawing function (requires firmware 76629+)
-- Improve handling of special files during automated firmware update
+- Add function to update TLS certificate on VirtualHub-V2
+- Close connection immediately after TestHub
+- Fix missing "WPA:" prefix in YWireless::joinNetwork method
+- Fix TestHub and RegisterHub return codes (IO_ERROR was returned instead of SSL_UNK_CERT)
+- Fix YAPI::DownloadHostCertificate to return root certificate instead of leaf certificate

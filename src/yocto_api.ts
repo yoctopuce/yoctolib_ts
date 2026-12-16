@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id:yocto_api.ts version 2.1.16635 (build 76635) $
+ * $Id: yocto_api.ts version 2.1.17561 (build 77561) $
  *
  * High-level programming interface, common to all modules
  *
@@ -4306,7 +4306,7 @@ export class YFunction
      */
     async describe(): Promise<string>
     {
-       
+
         let resolve = this._yapi.imm_resolveFunction(this._className, this._func);
         if (resolve.errorType != YAPI_SUCCESS && resolve.result != this._func) {
             return this._className + '(' + this._func + ')=unresolved';
@@ -9525,8 +9525,8 @@ export class YGenericHub
             }
             // Special handling for TestHub
             if (targetConnType == Y_YHubConnType.HUB_CONNECTED) {
-                // This is a TestHub attachment: stay connected at least for 100ms,
-                // unless configured for more in next call to waitForConnection
+                // This is a TestHub attachment: stay connected just long enough for
+                // the caller to detect success, then trigger connection shutdown
                 this.imm_tryTestConnectFor(100);
             }
         }
@@ -9695,7 +9695,7 @@ export class YGenericHub
                                 if (port == 0) {
                                     break;
                                 }
-                                this._portInfo.push({'proto':proto, 'port':port});
+                                this._portInfo.push({'proto': proto, 'port': port});
                             }
                         }
                     }
@@ -9717,8 +9717,8 @@ export class YGenericHub
                             let data: Uint8Array = await this._yapi.system_env.downloadfile(serialurl, this._yapi);
                             this.imm_setSerialNumber(YAPI.imm_bin2str(data));
                             // use default protocols
-                            this._portInfo.push({'proto':'ws', 'port':this.urlInfo.imm_getPort()});
-                            this._portInfo.push({'proto':'http', 'port':this.urlInfo.imm_getPort()});
+                            this._portInfo.push({'proto': 'ws', 'port': this.urlInfo.imm_getPort()});
+                            this._portInfo.push({'proto': 'http', 'port': this.urlInfo.imm_getPort()});
                         } catch (e) {
                             this.imm_disconnectNow();
                             // connection error, will retry automatically
@@ -9779,9 +9779,8 @@ export class YGenericHub
                 primaryHub.imm_setState(primaryHub._targetState);
             }
         } else {
-            // This is a TestHub connection: keep the connection up for 100ms
-            // to allow an immediate RegisterHub to piggy back on connection,
-            // then disconnect.
+            // This is a TestHub attachment: stay connected just long enough for
+            // the caller to detect success, then trigger connection shutdown
             primaryHub.keepTryingExpiration = 0;
             primaryHub.imm_tryTestConnectFor(100);
         }
@@ -9839,7 +9838,7 @@ export class YGenericHub
         // need to schedule next retry
         let nextOpenID: string;
         let openIDwords = tryOpenID.split('_');
-        if(openIDwords.length > 1) {
+        if (openIDwords.length > 1) {
             nextOpenID = openIDwords[0] + '_' + (parseInt(openIDwords[1]) + 1).toString();
         } else {
             nextOpenID = String.fromCharCode(Math.random() * 79 + 48, Math.random() * 79 + 48, Math.random() * 79 + 48);
@@ -10530,7 +10529,7 @@ export class YHttpEngine extends YHubEngine
     // Internal method to perform a simple HTTP GET using a hub-relative URL
     async tryFetch(relUrl: string): Promise<YConditionalResult>
     {
-        if (relUrl.slice(0,1) != '/') {
+        if (relUrl.slice(0, 1) != '/') {
             relUrl = '/' + relUrl;
         }
         return new Promise<YConditionalResult>((resolve, reject): void => {
@@ -10634,7 +10633,7 @@ export class YHttpEngine extends YHubEngine
                     if (errorType === YAPI_SSL_UNK_CERT) {
                         // this is a fatal failure, no need to retry
                         this._hub.imm_commonDisconnect(tryOpenID, errorType, errorMsg);
-                    } else if(errorType === YAPI_UNAUTHORIZED && YAPI.GetTickCount() - this.infoJson.stamp <= 12000) {
+                    } else if (errorType === YAPI_UNAUTHORIZED && YAPI.GetTickCount() - this.infoJson.stamp <= 12000) {
                         // this is a fatal failure, no need to retry
                         this._hub.imm_commonDisconnect(tryOpenID, errorType, errorMsg);
                     }
@@ -10936,7 +10935,8 @@ export abstract class YWebSocketEngine extends YHubEngine
                 if (this._hub._yapi._logLevel >= 3) {
                     this._hub._yapi.imm_log('WebSocket error [' + tryOpenID + ']: ', evt);
                 }
-                if ((evt.error as any).code == "DEPTH_ZERO_SELF_SIGNED_CERT") {
+                let code = (evt.error as any).code;
+                if (YAPIContext.all_X509_err.includes(code)) {
                     // this is a fatal failure, no need to retry
                     this._hub.imm_commonDisconnect(tryOpenID, YAPI_SSL_UNK_CERT, evt.message);
                 } else {
@@ -12511,6 +12511,36 @@ export class YAPIContext
     _crcTable: Int32Array | null = null;
     defaultEncoding: string = 'iso-8859-1';        // Default string encoding used in the library
     exceptionsDisabled: boolean = false;
+    public static readonly all_X509_err: string[] = [
+        "UNABLE_TO_GET_ISSUER_CERT",
+        "UNABLE_TO_GET_CRL",
+        "UNABLE_TO_DECRYPT_CERT_SIGNATURE",
+        "UNABLE_TO_DECRYPT_CRL_SIGNATURE",
+        "UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY",
+        "CERT_SIGNATURE_FAILURE",
+        "CRL_SIGNATURE_FAILURE",
+        "CERT_NOT_YET_VALID",
+        "CERT_HAS_EXPIRED",
+        "CRL_NOT_YET_VALID",
+        "CRL_HAS_EXPIRED",
+        "ERROR_IN_CERT_NOT_BEFORE_FIELD",
+        "ERROR_IN_CERT_NOT_AFTER_FIELD",
+        "ERROR_IN_CRL_LAST_UPDATE_FIELD",
+        "ERROR_IN_CRL_NEXT_UPDATE_FIELD",
+        "OUT_OF_MEM",
+        "DEPTH_ZERO_SELF_SIGNED_CERT",
+        "SELF_SIGNED_CERT_IN_CHAIN",
+        "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+        "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "CERT_CHAIN_TOO_LONG",
+        "CERT_REVOKED",
+        "INVALID_CA",
+        "PATH_LENGTH_EXCEEDED",
+        "INVALID_PURPOSE",
+        "CERT_UNTRUSTED",
+        "CERT_REJECTED",
+        "HOSTNAME_MISMATCH"];
+
     /* make sure to add code to reset any new property in imm_ResetToDefaults() */
     //--- (generated code: YAPIContext attributes declaration)
     public readonly SUCCESS: number = 0;
@@ -13204,8 +13234,8 @@ export class YAPIContext
                         // no break on purpose
                     case NOTIFY_NETPKT_CHILD: // device plug/unplug
                         parts = ev.split(",");
-                        if (parts[2] =='0'){
-                            let serial =parts[1];
+                        if (parts[2] == '0') {
+                            let serial = parts[1];
                             if (this._removalCallback) {
                                 let module = YModule.FindModuleInContext(this, serial + '.module');
                                 this._pendingCallbacks.push({event: '-', serial: serial, module: module});
@@ -13549,6 +13579,10 @@ export class YAPIContext
     }
 
     /** Convert an iso-latin-1 encoded binary object to string
+     *  WARNING: if the binary object contains unprintable iso-latin-1
+     *           characters (eg. chr(129)), they will be converted to
+     *           their utf-8 double-byte equivalent !
+     *           => not suitable for use with btoa() afterwards
      */
     imm_bin2str(bin_data: Uint8Array): string
     {
@@ -14417,7 +14451,7 @@ export class YAPIContext
      * This delay impacts only the YoctoHubs and VirtualHub
      * which are accessible through the network. By default, this delay is of 20000 milliseconds,
      * but depending on your network you may want to change this delay,
-     * gor example if your network infrastructure is based on a GSM connection.
+     * for example if your network infrastructure is based on a GSM connection.
      *
      * @param networkMsTimeout : the network connection delay in milliseconds.
      * @noreturn
@@ -14530,7 +14564,7 @@ export class YAPIContext
 
     imm_GetAPIVersion(): string
     {
-        return /* version number patched automatically */'2.1.16635';
+        return /* version number patched automatically */'2.1.17561';
     }
 
     /**
@@ -15025,6 +15059,9 @@ export class YAPIContext
         let retcode = await hub.waitForConnection(mstimeout, sub_errmsg);
         if (retcode != YAPI_SUCCESS) {
             return this.imm_setErr(errmsg, retcode, sub_errmsg.msg, retcode);
+        }
+        if (!hub.imm_isPreOrRegistered()) {
+            await hub.detach(YAPI_SUCCESS, "TestHub completed");
         }
         return YAPI_SUCCESS;
     }

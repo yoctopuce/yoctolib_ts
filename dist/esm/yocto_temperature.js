@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id:yocto_temperature.ts version 2.1.16635 (build 76635) $
+ *  $Id: yocto_temperature.ts version 2.1.17561 (build 77561) $
  *
  *  Implements the high-level API for Temperature functions
  *
@@ -79,6 +79,7 @@ export class YTemperature extends YSensor {
         this.SENSORTYPE_IR = 15;
         this.SENSORTYPE_RES_PT1000 = 16;
         this.SENSORTYPE_CHANNEL_OFF = 17;
+        this.SENSORTYPE_TYPE_C = 18;
         this.SENSORTYPE_INVALID = -1;
         this.SIGNALVALUE_INVALID = YAPI.INVALID_DOUBLE;
         this.SIGNALUNIT_INVALID = YAPI.INVALID_STRING;
@@ -136,8 +137,8 @@ export class YTemperature extends YSensor {
      * YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
      * YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
      * YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-     * YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-     * temperature sensor type
+     * YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+     * YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
      *
      * On failure, throws an exception or returns YTemperature.SENSORTYPE_INVALID.
      */
@@ -165,8 +166,8 @@ export class YTemperature extends YSensor {
      * YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
      * YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
      * YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-     * YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-     * temperature sensor type
+     * YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+     * YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
      *
      * @return YAPI.SUCCESS if the call succeeds.
      *
@@ -617,6 +618,7 @@ YTemperature.SENSORTYPE_RES_INTERNAL = 14;
 YTemperature.SENSORTYPE_IR = 15;
 YTemperature.SENSORTYPE_RES_PT1000 = 16;
 YTemperature.SENSORTYPE_CHANNEL_OFF = 17;
+YTemperature.SENSORTYPE_TYPE_C = 18;
 YTemperature.SENSORTYPE_INVALID = -1;
 YTemperature.SIGNALVALUE_INVALID = YAPI.INVALID_DOUBLE;
 YTemperature.SIGNALUNIT_INVALID = YAPI.INVALID_STRING;

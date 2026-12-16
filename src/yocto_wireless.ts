@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id:yocto_wireless.ts version 2.1.16635 (build 76635) $
+ *  $Id: yocto_wireless.ts version 2.1.17561 (build 77561) $
  *
  *  Implements the high-level API for WlanRecord functions
  *
@@ -525,7 +525,27 @@ export class YWireless extends YFunction
      */
     async joinNetwork(ssid: string, securityKey: string): Promise<number>
     {
-        return await this.set_wlanConfig('INFRA:' + ssid + '\\' + securityKey);
+        let klen: number;
+        let typ: string;
+        let tmp: string;
+        klen = (securityKey).length;
+        if (klen >= 44 && klen <=60) {
+            //obfuscated key
+            return await this.set_wlanConfig('INFRA:' + ssid + '\\' + securityKey);
+        } else {
+            typ = 'WPA:';
+            if (klen > 4) {
+                tmp = securityKey.substr(0, 4);
+                if (tmp == 'WPA:') {
+                    securityKey = securityKey.substr(4, klen);
+                }
+                if (tmp == 'WEP:') {
+                    securityKey = securityKey.substr(4, klen);
+                    typ = 'WEP:';
+                }
+            }
+            return await this.set_wlanConfig('INFRA:' + ssid + '\\' + typ + '' + securityKey);
+        }
     }
 
     /**

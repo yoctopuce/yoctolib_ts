@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id:yocto_temperature.ts version 2.1.16635 (build 76635) $
+ *  $Id: yocto_temperature.ts version 2.1.17561 (build 77561) $
  *
  *  Implements the high-level API for Temperature functions
  *
@@ -73,6 +73,7 @@ export declare class YTemperature extends YSensor {
     readonly SENSORTYPE_IR: YTemperature.SENSORTYPE;
     readonly SENSORTYPE_RES_PT1000: YTemperature.SENSORTYPE;
     readonly SENSORTYPE_CHANNEL_OFF: YTemperature.SENSORTYPE;
+    readonly SENSORTYPE_TYPE_C: YTemperature.SENSORTYPE;
     readonly SENSORTYPE_INVALID: YTemperature.SENSORTYPE;
     readonly SIGNALVALUE_INVALID: number;
     readonly SIGNALUNIT_INVALID: string;
@@ -95,6 +96,7 @@ export declare class YTemperature extends YSensor {
     static readonly SENSORTYPE_IR: YTemperature.SENSORTYPE;
     static readonly SENSORTYPE_RES_PT1000: YTemperature.SENSORTYPE;
     static readonly SENSORTYPE_CHANNEL_OFF: YTemperature.SENSORTYPE;
+    static readonly SENSORTYPE_TYPE_C: YTemperature.SENSORTYPE;
     static readonly SENSORTYPE_INVALID: YTemperature.SENSORTYPE;
     static readonly SIGNALVALUE_INVALID: number;
     static readonly SIGNALUNIT_INVALID: string;
@@ -129,8 +131,8 @@ export declare class YTemperature extends YSensor {
      * YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
      * YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
      * YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-     * YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-     * temperature sensor type
+     * YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+     * YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
      *
      * On failure, throws an exception or returns YTemperature.SENSORTYPE_INVALID.
      */
@@ -149,8 +151,8 @@ export declare class YTemperature extends YSensor {
      * YTemperature.SENSORTYPE_PT100_2WIRES, YTemperature.SENSORTYPE_RES_OHM,
      * YTemperature.SENSORTYPE_RES_NTC, YTemperature.SENSORTYPE_RES_LINEAR,
      * YTemperature.SENSORTYPE_RES_INTERNAL, YTemperature.SENSORTYPE_IR,
-     * YTemperature.SENSORTYPE_RES_PT1000 and YTemperature.SENSORTYPE_CHANNEL_OFF corresponding to the
-     * temperature sensor type
+     * YTemperature.SENSORTYPE_RES_PT1000, YTemperature.SENSORTYPE_CHANNEL_OFF and
+     * YTemperature.SENSORTYPE_TYPE_C corresponding to the temperature sensor type
      *
      * @return YAPI.SUCCESS if the call succeeds.
      *
@@ -361,6 +363,7 @@ export declare namespace YTemperature {
         IR = 15,
         RES_PT1000 = 16,
         CHANNEL_OFF = 17,
+        TYPE_C = 18,
         INVALID = -1
     }
     interface ValueCallback {
