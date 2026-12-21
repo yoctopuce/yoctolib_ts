@@ -10,11 +10,10 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule, YFunction, YSensor, YMeasure } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YDisplay, YDisplayLayer } from 'yoctolib-cjs/yocto_display.js';
+import {YAPI, YErrorMsg} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YDisplay, YDisplayLayer} from 'yoctolib-cjs/yocto_display.js';
 
 let disp: YDisplay | null = null;
-let lastSerial: string = '';
 let h: number = 0;
 let w: number = 0;
 let l0: YDisplayLayer;
@@ -30,7 +29,8 @@ async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) !== YAPI.SUCCESS) {
         console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
@@ -66,38 +66,37 @@ async function startDemo(): Promise<void>
     bytesPerLines = (w / 8) >> 0;
     // display clean up
     await disp.resetAll();
-    data = new Uint8Array(h*bytesPerLines);
+    data = new Uint8Array(h * bytesPerLines);
     setTimeout(refresh, 20);
 }
 
 async function refresh(): Promise<void>
 {
     data.fill(0);
-    distance = distance *0.95;
-    let centerX =  targetX * (1-distance);
-    let centerY =  targetY * (1-distance);
-    max_iteration = (0.5+max_iteration  + Math.sqrt(zoom)) >> 0;
-    if (max_iteration>1500)  max_iteration = 1500;
-    for (let j: number = 0;j < h; j++) {
-        for(let i: number = 0 ;i < w; i++) {
-            let x0: number = (((i - w/2.0) / (w/8))/zoom)-centerX;
-            let y0: number = (((j - h/2.0) / (w/8))/zoom)-centerY;
+    distance = distance * 0.95;
+    let centerX = targetX * (1 - distance);
+    let centerY = targetY * (1 - distance);
+    max_iteration = (0.5 + max_iteration + Math.sqrt(zoom)) >> 0;
+    if (max_iteration > 1500) max_iteration = 1500;
+    for (let j: number = 0; j < h; j++) {
+        for (let i: number = 0; i < w; i++) {
+            let x0: number = (((i - w / 2.0) / (w / 8)) / zoom) - centerX;
+            let y0: number = (((j - h / 2.0) / (w / 8)) / zoom) - centerY;
             let x: number = 0;
             let y: number = 0;
             let iteration: number = 0;
-            while ( (x*x + y*y < 4)  && (iteration < max_iteration ))
-            {
-                let xtemp: number = x*x - y*y + x0;
-                y = 2*x*y + y0;
+            while ((x * x + y * y < 4) && (iteration < max_iteration)) {
+                let xtemp: number = x * x - y * y + x0;
+                y = 2 * x * y + y0;
                 x = xtemp;
                 iteration += 1;
             }
-            if (iteration>=max_iteration) {
+            if (iteration >= max_iteration) {
                 data[j * bytesPerLines + (i >> 3)] |= (128 >> (i & 7));
             }
         }
     }
-    await l0.drawBitmap(0,0,w,data,0);
+    await l0.drawBitmap(0, 0, w, data, 0);
     zoom = zoom / 0.95;
     setTimeout(refresh, 5);
 }

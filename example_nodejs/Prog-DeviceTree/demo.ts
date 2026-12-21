@@ -10,8 +10,8 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YHubPort } from 'yoctolib-cjs/yocto_hubport.js';
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YHubPort} from 'yoctolib-cjs/yocto_hubport.js';
 
 class YoctoShield
 {
@@ -43,7 +43,7 @@ class YoctoShield
     public async removeSubDevice(serial: string): Promise<void>
     {
         let idx: number = this._subdevices.indexOf(serial);
-        if(idx >= 0) {
+        if (idx >= 0) {
             this._subdevices.splice(idx, 1);
         }
     }
@@ -81,9 +81,10 @@ class RootDevice
             this._shields.push(new YoctoShield(serial));
         } else {
             // Device to plug look if the device is plugged on a shield
-            for(let shield of this._shields) {
-                if(await shield.addSubdevice(serial))
+            for (let shield of this._shields) {
+                if (await shield.addSubdevice(serial)) {
                     return;
+                }
             }
             this._subdevices.push(serial);
         }
@@ -92,10 +93,10 @@ class RootDevice
     public async removeSubDevice(serial: string): Promise<void>
     {
         let idx: number = this._subdevices.indexOf(serial);
-        if(idx >= 0) {
+        if (idx >= 0) {
             this._subdevices.splice(idx, 1);
         }
-        for(let i: number = this._shields.length - 1; i >= 0; i--) {
+        for (let i: number = this._shields.length - 1; i >= 0; i--) {
             if (this._shields[i].getSerial() == serial) {
                 this._shields.splice(i, 1);
             } else {
@@ -107,25 +108,26 @@ class RootDevice
     public describe(): void
     {
         console.log(this._serial + " (" + this._url + ")");
-        for(let serial of this._subdevices) {
+        for (let serial of this._subdevices) {
             console.log("  " + serial);
         }
-        for(let shield of this._shields) {
+        for (let shield of this._shields) {
             shield.describe();
         }
     }
 }
 
-
-let __rootDevices: { [serial: string]: RootDevice } = {};
+let __rootDevices: {
+    [serial: string]: RootDevice
+} = {};
 
 async function removalCallback(module: YModule): Promise<void>
 {
     let serial: string = await module.get_serialNumber();
-    for(let key in __rootDevices) {
+    for (let key in __rootDevices) {
         __rootDevices[key].removeSubDevice(serial);
     }
-    if(__rootDevices[serial]) {
+    if (__rootDevices[serial]) {
         delete __rootDevices[serial];
     }
 }
@@ -137,7 +139,7 @@ async function arrivalCallback(module: YModule): Promise<void>
     if (parentHub == "") {
         // root device
         let url: string = await module.get_url();
-        if(!__rootDevices[serial]) {
+        if (!__rootDevices[serial]) {
             __rootDevices[serial] = new RootDevice(serial, url);
         }
     } else {
@@ -148,12 +150,12 @@ async function arrivalCallback(module: YModule): Promise<void>
     }
 }
 
-
 async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
         console.log('Cannot contact VirtualHub on 127.0.0.1');
@@ -176,11 +178,11 @@ async function refresh(): Promise<void>
         let errmsg: YErrorMsg = new YErrorMsg();
         await YAPI.UpdateDeviceList(errmsg);
         console.log("**** device inventory *****");
-        for(let hubSerial in __rootDevices) {
+        for (let hubSerial in __rootDevices) {
             __rootDevices[hubSerial].describe();
         }
         setTimeout(refresh, 5000);
-    } catch(e) {
+    } catch (e) {
         console.log(e);
     }
 }

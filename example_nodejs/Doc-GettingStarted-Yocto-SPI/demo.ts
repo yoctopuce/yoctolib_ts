@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-SPI
  *
@@ -12,23 +12,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YSpiPort } from 'yoctolib-cjs/yocto_spiport.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YSpiPort} from 'yoctolib-cjs/yocto_spiport.js'
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the module to use
     let target: string;
-    if(args[0] == "any") {
+    if (args[0] == "any") {
         let anySpi = YSpiPort.FirstSpiPort();
         if (anySpi == null) {
             console.log("No module connected (check USB cable)\n");
@@ -41,9 +42,9 @@ async function startDemo(args: string[]): Promise<void>
         target = args[0];
     }
     let value = parseInt(args[1]);
-    let spiPort = YSpiPort.FindSpiPort(target+'.spiPort');
+    let spiPort = YSpiPort.FindSpiPort(target + '.spiPort');
 
-    if(await spiPort.isOnline()) {
+    if (await spiPort.isOnline()) {
         // sample code driving MAX7219 7-segment display driver
         // such as SPI7SEGDISP8.56 from www.embedded-lab.com
         await spiPort.set_spiMode("250000,3,msb");
@@ -59,7 +60,7 @@ async function startDemo(args: string[]): Promise<void>
         await spiPort.writeHex('09ff'); // Enable BCD for all digits
         await spiPort.writeHex('0b07'); // Enable digits 0-7 (=8 in total)
         await spiPort.writeHex('0a0a'); // Set medium brightness
-        for(let i = 1; i <= 8; i++) {
+        for (let i = 1; i <= 8; i++) {
             let digit = value % 10;
             await spiPort.writeArray([i, digit]);
             value = (value / 10) >> 0;
@@ -71,7 +72,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 4) {
+if (process.argv.length < 4) {
     console.log("usage: node demo.js <serial_number> <value>");
     console.log("       node demo.js <logical_name>  <value>");
     console.log("       node demo.js any <value>    (use any discovered device)");

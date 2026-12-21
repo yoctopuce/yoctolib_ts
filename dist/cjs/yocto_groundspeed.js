@@ -1,7 +1,7 @@
 "use strict";
 /*********************************************************************
  *
- *  $Id: yocto_groundspeed.ts version 2.1.17561 (build 77561) $
+ *  $Id: yocto_groundspeed.ts version 2.1.17679 (build 77679) $
  *
  *  Implements the high-level API for GroundSpeed functions
  *

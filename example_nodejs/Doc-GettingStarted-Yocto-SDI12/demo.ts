@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-SDI12
  *
@@ -12,25 +12,25 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YSdi12Port } from 'yoctolib-cjs/yocto_sdi12port.js';
-
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YSdi12Port} from 'yoctolib-cjs/yocto_sdi12port.js';
 
 let singleSensor;
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the I2C interface to use
     let target: string;
-    if(args[1] == "any") {
+    if (args[1] == "any") {
         let anySdi12 = YSdi12Port.FirstSdi12Port();
         if (anySdi12 == null) {
             console.log("No module connected (check USB cable)\n");
@@ -42,9 +42,9 @@ async function startDemo(args: string[]): Promise<void>
         target = args[1];
     }
 
-    let sdi12Port = YSdi12Port.FindSdi12Port(target+'.sdi12Port');
+    let sdi12Port = YSdi12Port.FindSdi12Port(target + '.sdi12Port');
 
-    if(await sdi12Port.isOnline()) {
+    if (await sdi12Port.isOnline()) {
         console.log(target);
         singleSensor = await sdi12Port.discoverSingleSensor();
         console.log('Sensor address : ' + await singleSensor.get_sensorAddress());
@@ -52,22 +52,17 @@ async function startDemo(args: string[]): Promise<void>
         console.log('Sensor compagny name : ' + await singleSensor.get_sensorVendor());
         console.log('Sensor model number : ' + await singleSensor.get_sensorModel());
         console.log('Sensor version : ' + await singleSensor.get_sensorVersion());
-        console.log('Sensor serial number : '+ await singleSensor.get_sensorSerial());
-        await YAPI.Sleep(5000 , errmsg);
-        while (await sdi12Port.isOnline())
-        {
+        console.log('Sensor serial number : ' + await singleSensor.get_sensorSerial());
+        await YAPI.Sleep(5000, errmsg);
+        while (await sdi12Port.isOnline()) {
             let sensorVal = await sdi12Port.readSensor(await singleSensor.get_sensorAddress(), 'M', 5000)
             console.clear();
             console.log('Sensor address : ' + await singleSensor.get_sensorAddress());
-            for (let i = 0; i < sensorVal.length; i ++)
-            {
-                if (await singleSensor.get_measureCount() > 1)
-                {
+            for (let i = 0; i < sensorVal.length; i++) {
+                if (await singleSensor.get_measureCount() > 1) {
                     console.log(await singleSensor.get_measureSymbol(i) + ' ' + sensorVal[i] + ' ' +
                         await singleSensor.get_measureUnit(i) + ' ' + await singleSensor.get_measureDescription(i));
-                }
-                else
-                {
+                } else {
                     console.log(sensorVal[i]);
                 }
             }
@@ -80,7 +75,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 3) {
+if (process.argv.length < 3) {
     console.log("usage: node demo.js <serial_number>");
     console.log("       node demo.js <logical_name>");
     console.log("       node demo.js any            (use any discovered device)");

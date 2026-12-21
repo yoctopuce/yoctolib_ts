@@ -10,11 +10,11 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule, YFirmwareUpdate } from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAPI, YErrorMsg, YFirmwareUpdate, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
 
 async function upgradeSerialList(allserials: string[]): Promise<void>
 {
-    for(let i = 0; i < allserials.length; i++) {
+    for (let i = 0; i < allserials.length; i++) {
         let serial: string = allserials[i];
         let module: YModule = YModule.FindModule(serial);
         let product: string = await module.get_productName();
@@ -32,8 +32,9 @@ async function upgradeSerialList(allserials: string[]): Promise<void>
             let status: number = await update.startUpdate();
             do {
                 let newstatus = await update.get_progress();
-                if (newstatus != status)
+                if (newstatus != status) {
                     console.log(newstatus + '% ' + await update.get_progressMessage());
+                }
                 await YAPI.Sleep(500);
                 status = newstatus;
             } while (status < 100 && status >= 0);
@@ -59,12 +60,12 @@ async function startDemo(): Promise<void>
     await YAPI.LogUnhandledPromiseRejections();
 
     // check if last argument is a valid hub IP address
-    let lastWord: string = process.argv[process.argv.length-1];
-    if(await YAPI.TestHub(lastWord, 5000, errmsg) == YAPI.SUCCESS) {
-        console.log('Using hub '+lastWord);
+    let lastWord: string = process.argv[process.argv.length - 1];
+    if (await YAPI.TestHub(lastWord, 5000, errmsg) == YAPI.SUCCESS) {
+        console.log('Using hub ' + lastWord);
         await YAPI.RegisterHub(lastWord, errmsg);
-    } else if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    } else if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 

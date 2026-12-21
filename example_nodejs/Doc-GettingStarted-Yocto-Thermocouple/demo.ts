@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-Thermocouple
  *
@@ -12,8 +12,8 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YTemperature } from 'yoctolib-cjs/yocto_temperature.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YTemperature} from 'yoctolib-cjs/yocto_temperature.js'
 
 let temp1: YTemperature;
 let temp2: YTemperature;
@@ -22,19 +22,20 @@ async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select specified device, or use first available one
-    let serial: string = process.argv[process.argv.length-1];
-    if(serial[8] != '-') {
+    let serial: string = process.argv[process.argv.length - 1];
+    if (serial[8] != '-') {
         // by default use any connected module suitable for the demo
         let anysensor = YTemperature.FirstTemperature();
-        if(anysensor) {
+        if (anysensor) {
             let module: YModule = await anysensor.get_module();
             serial = await module.get_serialNumber();
         } else {
@@ -43,9 +44,9 @@ async function startDemo(): Promise<void>
             return;
         }
     }
-    console.log('Using device '+serial);
-    temp1 = YTemperature.FindTemperature(serial+".temperature1");
-    temp2 = YTemperature.FindTemperature(serial+".temperature2");
+    console.log('Using device ' + serial);
+    temp1 = YTemperature.FindTemperature(serial + ".temperature1");
+    temp2 = YTemperature.FindTemperature(serial + ".temperature2");
 
     refresh();
 }
@@ -53,9 +54,9 @@ async function startDemo(): Promise<void>
 async function refresh(): Promise<void>
 {
     if (await temp1.isOnline()) {
-        console.log('Temperature 1 : '+(await temp1.get_currentValue())
+        console.log('Temperature 1 : ' + (await temp1.get_currentValue())
             + (await temp1.get_unit()));
-        console.log('Temperature 2 : '+(await temp2.get_currentValue())
+        console.log('Temperature 2 : ' + (await temp2.get_currentValue())
             + (await temp2.get_unit()));
     } else {
         console.log('Module not connected');

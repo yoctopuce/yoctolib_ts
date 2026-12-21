@@ -10,8 +10,8 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YAnButton } from 'yoctolib-cjs/yocto_anbutton.js';
+import {YAPI, YErrorMsg} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAnButton} from 'yoctolib-cjs/yocto_anbutton.js';
 
 let input1: YAnButton;
 let input5: YAnButton;
@@ -21,46 +21,49 @@ function startDemo(): Promise<void>
     let errmsg: YErrorMsg = new YErrorMsg();
 
     return YAPI.LogUnhandledPromiseRejections()
-    .then(() => {
-        // Setup the API to use the VirtualHub on local machine
-        return YAPI.RegisterHub('127.0.0.1', errmsg);
-    }).then((res: number) => {
-        if(res != YAPI.SUCCESS) {
-            console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
-            process.exit(1);
-        }
-        // Select specified device, or use first available one
-        let serial = process.argv[process.argv.length-1];
-        if(serial[8] != '-') {
-            // by default use any connected module suitable for the demo
-            let anyInput: YAnButton | null = YAnButton.FirstAnButton();
-            if(anyInput) {
-                return anyInput.module().then((module) => { return module.get_serialNumber(); });
-            } else {
-                console.log('No Yocto-Knob connected, check cable');
+        .then(() => {
+            // Access local USB devices through VirtualHub, which must be running on this machine.
+            // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
+            return YAPI.RegisterHub('127.0.0.1', errmsg);
+        }).then((res: number) => {
+            if (res != YAPI.SUCCESS) {
+                console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
                 process.exit(1);
             }
-        }
-        return serial;
-    }).then((serial: string) => {
-        console.log('Using device '+serial);
-        input1 = YAnButton.FindAnButton(serial+'.anButton1');
-        input5 = YAnButton.FindAnButton(serial+'.anButton5');
+            // Select specified device, or use first available one
+            let serial = process.argv[process.argv.length - 1];
+            if (serial[8] != '-') {
+                // by default use any connected module suitable for the demo
+                let anyInput: YAnButton | null = YAnButton.FirstAnButton();
+                if (anyInput) {
+                    return anyInput.module().then((module) => {
+                        return module.get_serialNumber();
+                    });
+                } else {
+                    console.log('No Yocto-Knob connected, check cable');
+                    process.exit(1);
+                }
+            }
+            return serial;
+        }).then((serial: string) => {
+            console.log('Using device ' + serial);
+            input1 = YAnButton.FindAnButton(serial + '.anButton1');
+            input5 = YAnButton.FindAnButton(serial + '.anButton5');
 
-        refresh();
-    });
+            refresh();
+        });
 }
 
 function refresh()
 {
     input1.isOnline().then((isOnline: boolean) => {
-        if(isOnline) {
+        if (isOnline) {
             let line: string = 'Button 1: ';
             input1.get_isPressed().then((isPressed: YAnButton.ISPRESSED) => {
                 line += (isPressed ? 'pressed' : 'released');
                 return input1.get_calibratedValue();
             }).then((value: number) => {
-                line += ' ('+value+')';
+                line += ' (' + value + ')';
                 console.log(line);
                 line = 'Button 2: ';
                 return input5.get_isPressed();
@@ -68,7 +71,7 @@ function refresh()
                 line += (isPressed ? 'pressed' : 'released');
                 return input5.get_calibratedValue();
             }).then((value: number) => {
-                line += ' ('+value+')';
+                line += ' (' + value + ')';
                 console.log(line);
             });
         } else {

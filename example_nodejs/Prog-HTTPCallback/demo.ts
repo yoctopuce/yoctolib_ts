@@ -10,7 +10,7 @@
  *
  *********************************************************************/
 
-import { YAPI, YAPIContext, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAPI, YAPIContext, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
 import * as http from 'http';
 
 async function HttpCallbackHandler(message: http.IncomingMessage, response: http.ServerResponse)
@@ -22,9 +22,9 @@ async function HttpCallbackHandler(message: http.IncomingMessage, response: http
     // with modules connected on the VirtualHub or YoctoHub that made the HTTP request
     let errmsg: YErrorMsg = new YErrorMsg();
     let yctx: YAPIContext = new YAPIContext();
-    if(await yctx.RegisterHubHttpCallback(message, response, errmsg) != YAPI.SUCCESS) {
-        console.log('HTTP callback error: '+errmsg);
-        response.write('Error: '+errmsg);
+    if (await yctx.RegisterHubHttpCallback(message, response, errmsg) != YAPI.SUCCESS) {
+        console.log('HTTP callback error: ' + errmsg);
+        response.write('Error: ' + errmsg);
         response.end();
         yctx.FreeAPI();
         return;
@@ -35,10 +35,10 @@ async function HttpCallbackHandler(message: http.IncomingMessage, response: http
     // Display a list of modules on incoming hub to the Node.js console
     await yctx.UpdateDeviceList(errmsg);
     let module: YModule | null = YModule.FirstModuleInContext(yctx);
-    while(module) {
+    while (module) {
         let msg: string = (await module.get_serialNumber()) + ' (' + (await module.get_productName()) + ')';
         console.log(msg);
-        response.write(msg+'<br>\n');
+        response.write(msg + '<br>\n');
         module = module.nextModule();
     }
     yctx.FreeAPI();

@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72915 2026-04-22 10:15:21Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  Doc-SaveSettings example
  *
@@ -10,23 +10,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the device to use
     let module: YModule = YModule.FindModule(args[0]);
-    if(await module.isOnline()) {
-        if(args.length > 1) {
+    if (await module.isOnline()) {
+        if (args.length > 1) {
             let newname: string = args[1];
             if (!await YAPI.CheckLogicalName(newname)) {
                 console.log("Invalid name (" + newname + ")");
@@ -35,14 +36,14 @@ async function startDemo(args: string[]): Promise<void>
             await module.set_logicalName(newname);
             await module.saveToFlash();
         }
-        console.log('Current name: '+await module.get_logicalName());
+        console.log('Current name: ' + await module.get_logicalName());
     } else {
         console.log("Module not connected (check identification and USB cable)\n");
     }
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 3) {
+if (process.argv.length < 3) {
     console.log("usage: npm run demo <serial> [newLogicalName]");
 } else {
     startDemo(process.argv.slice(2));

@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-I2C
  *
@@ -12,23 +12,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YI2cPort } from 'yoctolib-cjs/yocto_i2cport.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YI2cPort} from 'yoctolib-cjs/yocto_i2cport.js'
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the I2C interface to use
     let target: string;
-    if(args[1] == "any") {
+    if (args[1] == "any") {
         let anyI2c = YI2cPort.FirstI2cPort();
         if (anyI2c == null) {
             console.log("No module connected (check USB cable)\n");
@@ -40,9 +41,9 @@ async function startDemo(args: string[]): Promise<void>
         target = args[1];
     }
 
-    let i2cPort = YI2cPort.FindI2cPort(target+'.i2cPort');
+    let i2cPort = YI2cPort.FindI2cPort(target + '.i2cPort');
 
-    if(await i2cPort.isOnline()) {
+    if (await i2cPort.isOnline()) {
         // sample code reading MCP9804 temperature sensor
         await i2cPort.set_i2cMode("100kbps");
         await i2cPort.set_i2cVoltageLevel(YI2cPort.I2CVOLTAGELEVEL_3V3);
@@ -56,7 +57,7 @@ async function startDemo(args: string[]): Promise<void>
         let toSend: number[] = [0x05];
         let received: number[] = await i2cPort.i2cSendAndReceiveArray(0x1f, toSend, 2);
         let tempReg: number = (received[0] << 8) + received[1];
-        if(tempReg & 0x1000) {
+        if (tempReg & 0x1000) {
             tempReg -= 0x2000;   // perform sign extension
         } else {
             tempReg &= 0x0fff;   // clear status bits
@@ -69,7 +70,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 3) {
+if (process.argv.length < 3) {
     console.log("usage: node demo.js <serial_number>");
     console.log("       node demo.js <logical_name>");
     console.log("       node demo.js any            (use any discovered device)");

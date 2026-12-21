@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- * $Id: yocto_api.ts version 2.1.17561 (build 77561) $
+ * $Id: yocto_api.ts version 2.1.17679 (build 77679) $
  *
  * High-level programming interface, common to all modules
  *
@@ -4177,7 +4177,7 @@ export declare class YAPIContext {
      * If access control has been activated on the hub, virtual or not, you want to
      * reach, the URL parameter should look like:
      *
-     * http://username:password@address:port
+     * username:password@address:port
      *
      * You can call <i>RegisterHub</i> several times to connect to several machines. On
      * the other hand, it is useless and even counterproductive to call <i>RegisterHub</i>

@@ -10,7 +10,7 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule, YFunction, YSensor, YMeasure } from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAPI, YErrorMsg, YMeasure, YSensor} from 'yoctolib-cjs/yocto_api_nodejs.js';
 
 async function dumpSensor(sensor: YSensor): Promise<void>
 {
@@ -30,7 +30,7 @@ async function dumpSensor(sensor: YSensor): Promise<void>
     } while (progress < 100);
     console.log("");
     let details: YMeasure[] = await dataset.get_measures();
-    for (let i:number = 0; i < details.length; i++) {
+    for (let i: number = 0; i < details.length; i++) {
         let measure: YMeasure = details[i];
         let line: string = "from " + measure.get_startTimeUTC_asDate() + " to " + measure.get_endTimeUTC_asDate() +
             " : min=" + measure.get_minValue() + " avg=" + measure.get_averageValue() +
@@ -42,7 +42,8 @@ async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
         console.log('Cannot contact VirtualHub on 127.0.0.1');

@@ -10,11 +10,12 @@
  *
  *********************************************************************/
 
-import { YAPI, YAPIContext, YErrorMsg, YModule, YSensor, YMeasure } from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YAPI, YAPIContext, YErrorMsg, YMeasure, YSensor} from 'yoctolib-cjs/yocto_api_nodejs.js';
 import * as http from 'http';
 import WebSocket from 'ws';
 
-class DataPoint {
+class DataPoint
+{
     public name: string;
     public time: number;
     public value: number;
@@ -42,7 +43,7 @@ async function HttpCallbackHandler(message: http.IncomingMessage, response: http
     // HTTP requests from the web browsers land here
     response.writeHead(200, {'Content-Type': 'text/html'});
     response.write('time;sensor;value<br>\n');
-    for(let i: number = 0; i < Data.length; i++) {
+    for (let i: number = 0; i < Data.length; i++) {
         response.write(Data[i].time + ";" +
             Data[i].name + ";" +
             Data[i].value + "<br>\n");
@@ -56,7 +57,7 @@ async function WebSocketCallbackHandler(ws: WebSocket): Promise<void>
     console.log('Incoming WebSocket connection!');
     let errmsg: YErrorMsg = new YErrorMsg();
     let yctx: YAPIContext = new YAPIContext();
-    if(await yctx.RegisterHubWebSocketCallback(ws as any, errmsg, 'MY-WEBSOCKET-PASSWORD!') != YAPI.SUCCESS) {
+    if (await yctx.RegisterHubWebSocketCallback(ws as any, errmsg, 'MY-WEBSOCKET-PASSWORD!') != YAPI.SUCCESS) {
         console.log('WebSocket callback error: ' + errmsg);
         yctx.FreeAPI();
         return;
@@ -64,16 +65,16 @@ async function WebSocketCallbackHandler(ws: WebSocket): Promise<void>
     try {
         await yctx.UpdateDeviceList(errmsg);
         let sensor: YSensor | null = YSensor.FirstSensorInContext(yctx);
-        while(sensor != null) {
+        while (sensor != null) {
             console.log('Sensor: ' + (await sensor.get_hardwareId()));
             await sensor.set_reportFrequency("6/m");
             await sensor.registerTimedReportCallback(sensorCallback);
             sensor = sensor.nextSensor()
         }
-        while(ws.readyState != ws.CLOSED) {
+        while (ws.readyState != ws.CLOSED) {
             await yctx.Sleep(1000, errmsg);
         }
-    } catch(e) {
+    } catch (e) {
         console.log('Exception in WebSocket handler:');
         console.log(e);
     }
@@ -87,7 +88,7 @@ YAPI.LogUnhandledPromiseRejections();
 http.createServer(HttpCallbackHandler).listen(8080);
 
 // ... and we create a WebSocket server
-let wss: WebSocket.Server = new WebSocket.Server({ port: 8044 });
+let wss: WebSocket.Server = new WebSocket.Server({port: 8044});
 wss.on('connection', WebSocketCallbackHandler);
 
 console.log('Node.js Web HTTP server running on http://...:8080/');

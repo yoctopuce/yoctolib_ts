@@ -10,14 +10,15 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule, YFunction, YSensor, YMeasure } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YDisplay, YDisplayLayer } from 'yoctolib-cjs/yocto_display.js';
+import {YAPI, YErrorMsg} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YDisplay, YDisplayLayer} from 'yoctolib-cjs/yocto_display.js';
 
 async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) !== YAPI.SUCCESS) {
         console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
@@ -48,16 +49,15 @@ async function startDemo(): Promise<void>
     // reteive the first layer
     let l0: YDisplayLayer = await disp.get_displayLayer(0) as YDisplayLayer;
     let count: number = 8;
-    let coord: number[] = new Array(2*count);
+    let coord: number[] = new Array(2 * count);
     // precompute the "leds" position
     let ledwidth: number = (w / count);
-    for (let i: number = 0; i < count; i++)
-    {
-        coord[i] = i *ledwidth;
-        coord[2*count-i-2] = coord[i] ;
+    for (let i: number = 0; i < count; i++) {
+        coord[i] = i * ledwidth;
+        coord[2 * count - i - 2] = coord[i];
     }
 
-    let framesCount: number = 2*count-2;
+    let framesCount: number = 2 * count - 2;
 
     // clean up
     await disp.resetAll();
@@ -66,12 +66,11 @@ async function startDemo(): Promise<void>
     await disp.newSequence();
 
     // build one loop for recording
-    for (let i: number = 0; i < framesCount; i++)
-    {
+    for (let i: number = 0; i < framesCount; i++) {
         await l0.selectColorPen(0);
-        await l0.drawBar(coord[(i+framesCount-1) % framesCount], h-1,coord[(i+framesCount-1) % framesCount]+ledwidth, h-4);
+        await l0.drawBar(coord[(i + framesCount - 1) % framesCount], h - 1, coord[(i + framesCount - 1) % framesCount] + ledwidth, h - 4);
         await l0.selectColorPen(0xffffff);
-        await l0.drawBar(coord[i], h-1, coord[i]+ledwidth, h-4);
+        await l0.drawBar(coord[i], h - 1, coord[i] + ledwidth, h - 4);
         await disp.pauseSequence(50);  // records a 50ms pause.
     }
     // self-call : causes an endless looop

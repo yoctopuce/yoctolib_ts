@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 75548 2026-08-17 14:13:13Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-MaxiDisplay
  *
@@ -12,8 +12,8 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YDisplay, YDisplayLayer } from 'yoctolib-cjs/yocto_display.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YDisplay, YDisplayLayer} from 'yoctolib-cjs/yocto_display.js'
 
 let disp: YDisplay | null;
 let l1: YDisplayLayer | null;
@@ -28,15 +28,16 @@ async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select specified device, or use first available one
-    let serial: string = process.argv[process.argv.length-1];
+    let serial: string = process.argv[process.argv.length - 1];
     if (serial[8] != '-') {
         let anydisplay = YDisplay.FirstDisplay();
         if (anydisplay) {
@@ -61,7 +62,7 @@ async function startDemo(): Promise<void>
     // reteive the first layer
     let l0 = await disp.get_displayLayer(0) as YDisplayLayer;
     // display a text in the middle of the screen
-    await l0.drawText(w / 2, h / 2, YDisplayLayer.ALIGN_CENTER , "Hello world!");
+    await l0.drawText(w / 2, h / 2, YDisplayLayer.ALIGN_CENTER, "Hello world!");
 
     // visualize each corner
     await l0.moveTo(0, 5);

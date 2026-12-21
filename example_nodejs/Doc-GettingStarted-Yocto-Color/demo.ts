@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-Color
  *
@@ -12,23 +12,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YColorLed } from 'yoctolib-cjs/yocto_colorled.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YColorLed} from 'yoctolib-cjs/yocto_colorled.js'
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the relay to use
     let target: string;
-    if(args[0] == "any") {
+    if (args[0] == "any") {
         let anyLed = YColorLed.FirstColorLed();
         if (anyLed == null) {
             console.log("No module connected (check USB cable)\n");
@@ -40,23 +41,24 @@ async function startDemo(args: string[]): Promise<void>
         target = args[0];
     }
 
-    let led1: YColorLed = YColorLed.FindColorLed(target+'.colorLed1');
-    let led2: YColorLed = YColorLed.FindColorLed(target+'.colorLed2');
+    let led1: YColorLed = YColorLed.FindColorLed(target + '.colorLed1');
+    let led2: YColorLed = YColorLed.FindColorLed(target + '.colorLed2');
 
     let color: number;
-    if (args[1] == "red")
+    if (args[1] == "red") {
         color = 0xFF0000;
-    else if (args[1] == "green")
+    } else if (args[1] == "green") {
         color = 0x00FF00;
-    else if (args[1] == "blue")
+    } else if (args[1] == "blue") {
         color = 0x0000FF;
-    else
-        color = parseInt(args[1],16);
+    } else {
+        color = parseInt(args[1], 16);
+    }
 
-    if(await led1.isOnline()) {
+    if (await led1.isOnline()) {
         // Change the color in two different ways
         led1.set_rgbColor(color);  // immediate switch
-        led2.rgbMove(color,1000);  // smooth transition
+        led2.rgbMove(color, 1000); // smooth transition
     } else {
         console.log("Module not connected (check identification and USB cable)\n");
     }
@@ -64,7 +66,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 4) {
+if (process.argv.length < 4) {
     console.log("usage: node demo.js <serial_number> [ color | rgb ]");
     console.log("       node demo.js <logical_name> [ color | rgb ]");
     console.log("       node demo.js any [ color | rgb ]");

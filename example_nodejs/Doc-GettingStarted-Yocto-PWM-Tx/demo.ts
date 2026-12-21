@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-PWM-Tx
  *
@@ -12,23 +12,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YPwmOutput } from 'yoctolib-cjs/yocto_pwmoutput.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YPwmOutput} from 'yoctolib-cjs/yocto_pwmoutput.js'
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the module to use
     let target: string;
-    if(args[0] == "any") {
+    if (args[0] == "any") {
         let anyPwm = YPwmOutput.FirstPwmOutput();
         if (anyPwm == null) {
             console.log("No module connected (check USB cable)\n");
@@ -43,10 +44,10 @@ async function startDemo(args: string[]): Promise<void>
     let frequency: number = parseFloat(args[1]);
     let dutyCycle: number = parseFloat(args[2]);
 
-    let pwmoutput1 = YPwmOutput.FindPwmOutput(target+'.pwmOutput1');
-    let pwmoutput2 = YPwmOutput.FindPwmOutput(target+'.pwmOutput2');
+    let pwmoutput1 = YPwmOutput.FindPwmOutput(target + '.pwmOutput1');
+    let pwmoutput2 = YPwmOutput.FindPwmOutput(target + '.pwmOutput2');
 
-    if(await pwmoutput1.isOnline()) {
+    if (await pwmoutput1.isOnline()) {
         // output 1 : immediate change
         await pwmoutput1.set_frequency(frequency);
         await pwmoutput1.set_enabled(YPwmOutput.ENABLED_TRUE);
@@ -54,7 +55,7 @@ async function startDemo(args: string[]): Promise<void>
         // output 2 : smooth change
         await pwmoutput2.set_frequency(frequency);
         await pwmoutput2.set_enabled(YPwmOutput.ENABLED_TRUE);
-        await pwmoutput2.dutyCycleMove(dutyCycle,3000);
+        await pwmoutput2.dutyCycleMove(dutyCycle, 3000);
     } else {
         console.log("Module not connected (check identification and USB cable)\n");
     }
@@ -62,7 +63,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 5) {
+if (process.argv.length < 5) {
     console.log("usage: node demo.js <serial_number> <frequency> <dutyCycle>");
     console.log("       node demo.js <logical_name> <frequency> <dutyCycle>");
     console.log("       node demo.js any <frequency> <dutyCycle>   (use any discovered device)");

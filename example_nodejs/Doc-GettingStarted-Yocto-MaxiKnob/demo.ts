@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-MaxiKnob
  *
@@ -12,11 +12,11 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YBuzzer } from "yoctolib-cjs/yocto_buzzer.js"
-import { YColorLedCluster } from "yoctolib-cjs/yocto_colorledcluster.js"
-import { YAnButton } from "yoctolib-cjs/yocto_anbutton.js"
-import { YQuadratureDecoder } from "yoctolib-cjs/yocto_quadraturedecoder.js"
+import {YAPI, YErrorMsg} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YBuzzer} from "yoctolib-cjs/yocto_buzzer.js"
+import {YColorLedCluster} from "yoctolib-cjs/yocto_colorledcluster.js"
+import {YAnButton} from "yoctolib-cjs/yocto_anbutton.js"
+import {YQuadratureDecoder} from "yoctolib-cjs/yocto_quadraturedecoder.js"
 
 var lastPos: number = 0;
 var buz: YBuzzer;
@@ -28,19 +28,20 @@ async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select specified device, or use first available one
-    let serial: string = process.argv[process.argv.length-1];
-    if(serial[8] != '-') {
+    let serial: string = process.argv[process.argv.length - 1];
+    if (serial[8] != '-') {
         // by default use any connected module suitable for the demo
         let buzzer = YBuzzer.FirstBuzzer();
-        if(buzzer) {
+        if (buzzer) {
             let module = await buzzer.module();
             serial = await module.get_serialNumber();
         } else {
@@ -48,14 +49,14 @@ async function startDemo(): Promise<void>
             return;
         }
     }
-    console.log('Using device '+serial);
+    console.log('Using device ' + serial);
     buz = YBuzzer.FindBuzzer(serial + ".buzzer");
     leds = YColorLedCluster.FindColorLedCluster(serial + ".colorLedCluster");
     button = YAnButton.FindAnButton(serial + ".anButton1");
     qd = YQuadratureDecoder.FindQuadratureDecoder(serial + ".quadratureDecoder1");
     lastPos = await qd.get_currentValue() >> 0;
     await buz.set_volume(75);
-    if  (!await button.isOnline() || !await qd.isOnline()) {
+    if (!await button.isOnline() || !await qd.isOnline()) {
         console.log("Make sure the Yocto-MaxiKnob is configured with at least on AnButton and  one QuadratureDecoder");
         return;
     }

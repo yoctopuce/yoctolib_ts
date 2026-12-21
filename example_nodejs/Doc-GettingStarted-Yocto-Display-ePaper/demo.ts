@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 75107 2026-07-03 17:05:23Z mvuilleu $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-Display-ePaper
  *
@@ -12,8 +12,8 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YDisplay, YDisplayLayer } from 'yoctolib-cjs/yocto_display.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YDisplay, YDisplayLayer} from 'yoctolib-cjs/yocto_display.js'
 
 let disp: YDisplay;
 let l0: YDisplayLayer;
@@ -21,21 +21,22 @@ let h: number;
 let w: number;
 let middleX: number;
 let middleY: number;
-let paneltype :string
+let paneltype: string
 
 async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select specified device, or use first available one
-    let serial: string = process.argv[process.argv.length-1];
+    let serial: string = process.argv[process.argv.length - 1];
     if (serial[8] != '-') {
         let anydisplay = YDisplay.FirstDisplay();
         if (anydisplay) {
@@ -55,8 +56,8 @@ async function startDemo(): Promise<void>
 
     // Makes sure the Panel type is set
     paneltype = await disp.get_displayPanel();
-    if (paneltype== "NOT_SET")
-    {  console.log( "Use the virtual hub application to configure the panel first");
+    if (paneltype == "NOT_SET") {
+        console.log("Use the virtual hub application to configure the panel first");
         return;
     }
 
@@ -65,7 +66,7 @@ async function startDemo(): Promise<void>
     h = await disp.get_displayHeight();
     middleX = Math.floor(w / 2);
     middleY = Math.floor(h / 2);
-    console.log("Using:"+await disp.get_serialNumber() +"(Panel: " + paneltype + " " + w + "x" + h+ "pixels)");
+    console.log("Using:" + await disp.get_serialNumber() + "(Panel: " + paneltype + " " + w + "x" + h + "pixels)");
 
     //clean up
     await disp.resetAll();
@@ -73,8 +74,7 @@ async function startDemo(): Promise<void>
 
     // retrieve the first layer
     l0 = await disp.get_displayLayer(0) as YDisplayLayer;
-    await  l0.selectFont("medium.yfm");
-
+    await l0.selectFont("medium.yfm");
 
     refresh();
 
@@ -83,18 +83,16 @@ async function startDemo(): Promise<void>
 async function refresh(): Promise<void>
 {
     let errmsg = new YErrorMsg();
-    const colors =  [0xFFFFFF, 0x000000, 0xFF0000, 0xFFFF00 ];
-    if (disp && l0 && await disp.isOnline())
-    { // prevent refreshing for max 2 sec
+    const colors = [0xFFFFFF, 0x000000, 0xFF0000, 0xFFFF00];
+    if (disp && l0 && await disp.isOnline()) {   // prevent refreshing for max 2 sec
         await disp.postponeRefresh(2000);
         await l0.clear();
         // draw a few circles
-        for (var i = 0; i < 15; i++)
-        {
-            let  cx = Math.floor(Math.random()* w);
-            let  cy = Math.floor(Math.random() *h)
-            let   r = Math.floor((h / 20) + Math.random() *(h / 10));
-            await l0.selectFillColor(colors[Math.floor(Math.random()* 4)]);
+        for (var i = 0; i < 15; i++) {
+            let cx = Math.floor(Math.random() * w);
+            let cy = Math.floor(Math.random() * h)
+            let r = Math.floor((h / 20) + Math.random() * (h / 10));
+            await l0.selectFillColor(colors[Math.floor(Math.random() * 4)]);
             await l0.drawDisc(cx, cy, r);
             await l0.drawCircle(cx, cy, r);
         }
@@ -108,7 +106,7 @@ async function refresh(): Promise<void>
         await disp.triggerRefresh(); // display is allowed to refresh  again
         await YAPI.Sleep(1000, errmsg);
         // if no fast refresh available, don't even try to run animations
-        if (paneltype.indexOf("KS") >=  0)  setTimeout(refresh, 5);
+        if (paneltype.indexOf("KS") >= 0) setTimeout(refresh, 5);
 
     }
 }

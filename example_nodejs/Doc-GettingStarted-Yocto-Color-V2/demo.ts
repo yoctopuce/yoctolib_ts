@@ -1,6 +1,6 @@
 /*********************************************************************
  *
- *  $Id: demo.ts 72913 2026-04-22 09:37:39Z seb $
+ *  $Id: demo.ts 77678 2026-12-21 10:19:15Z seb $
  *
  *  An example that shows how to use a  Yocto-Color-V2
  *
@@ -12,23 +12,24 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-cjs/yocto_api_nodejs.js';
-import { YColorLedCluster } from 'yoctolib-cjs/yocto_colorledcluster.js'
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-cjs/yocto_api_nodejs.js';
+import {YColorLedCluster} from 'yoctolib-cjs/yocto_colorledcluster.js'
 
 async function startDemo(args: string[]): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
-    if(await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
-        console.log('Cannot contact VirtualHub on 127.0.0.1: '+errmsg.msg);
+    if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
+        console.log('Cannot contact VirtualHub on 127.0.0.1: ' + errmsg.msg);
         return;
     }
 
     // Select the relay to use
     let target: string;
-    if(args[0] == "any") {
+    if (args[0] == "any") {
         let anyLed = YColorLedCluster.FirstColorLedCluster();
         if (anyLed == null) {
             console.log("No module connected (check USB cable)\n");
@@ -41,23 +42,24 @@ async function startDemo(args: string[]): Promise<void>
     }
 
     let ledCluster: YColorLedCluster =
-        YColorLedCluster.FindColorLedCluster(target+'.colorLedCluster');
+        YColorLedCluster.FindColorLedCluster(target + '.colorLedCluster');
 
     let color: number;
-    if (args[1] == "red")
+    if (args[1] == "red") {
         color = 0xFF0000;
-    else if (args[1] == "green")
+    } else if (args[1] == "green") {
         color = 0x00FF00;
-    else if (args[1] == "blue")
+    } else if (args[1] == "blue") {
         color = 0x0000FF;
-    else
-        color = parseInt(args[1],16);
+    } else {
+        color = parseInt(args[1], 16);
+    }
 
     //configure led cluster
     let nb_leds: number = 62;
     await ledCluster.set_activeLedCount(nb_leds);
     await ledCluster.set_ledType(YColorLedCluster.LEDTYPE_RGB);
-    if(await ledCluster.isOnline()) {
+    if (await ledCluster.isOnline()) {
         // Change the color in two different ways
         // immediate transition for first half of leds
         await ledCluster.set_rgbColor(0, nb_leds / 2, color);
@@ -70,7 +72,7 @@ async function startDemo(args: string[]): Promise<void>
     await YAPI.FreeAPI();
 }
 
-if(process.argv.length < 4) {
+if (process.argv.length < 4) {
     console.log("usage: node demo.js <serial_number> [ color | rgb ]");
     console.log("       node demo.js <logical_name> [ color | rgb ]");
     console.log("       node demo.js any [ color | rgb ]");

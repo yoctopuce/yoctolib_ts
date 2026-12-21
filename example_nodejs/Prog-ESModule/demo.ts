@@ -10,13 +10,14 @@
  *
  *********************************************************************/
 
-import { YAPI, YErrorMsg, YModule } from 'yoctolib-esm/yocto_api_nodejs.js';
+import {YAPI, YErrorMsg, YModule} from 'yoctolib-esm/yocto_api_nodejs.js';
 
 async function startDemo(): Promise<void>
 {
     await YAPI.LogUnhandledPromiseRejections();
 
-    // Setup the API to use the VirtualHub on local machine
+    // Access local USB devices through VirtualHub, which must be running on this machine.
+    // If a password is set in VirtualHub, use "username:password@127.0.0.1" instead.
     let errmsg: YErrorMsg = new YErrorMsg();
     if (await YAPI.RegisterHub('127.0.0.1', errmsg) != YAPI.SUCCESS) {
         console.log('Cannot contact VirtualHub on 127.0.0.1');
@@ -32,20 +33,20 @@ async function refresh(): Promise<void>
         await YAPI.UpdateDeviceList(errmsg);
 
         let module: YModule | null = YModule.FirstModule();
-        while(module) {
+        while (module) {
             let line: string = await module.get_serialNumber();
             line += '(' + (await module.get_productName()) + ')';
             console.log(line);
             module = module.nextModule();
         }
         setTimeout(refresh, 500);
-    } catch(e) {
+    } catch (e) {
         console.log(e);
     }
 }
 
 try {
     startDemo();
-} catch(e) {
+} catch (e) {
     console.log(e);
 }
